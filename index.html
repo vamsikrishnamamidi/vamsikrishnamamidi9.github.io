@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Uploader</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 600px;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        h1 {
+            color: #2d3436;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+        
+        p {
+            color: #636e72;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+        
+        .upload-container {
+            border: 2px dashed #74b9ff;
+            border-radius: 10px;
+            padding: 40px 20px;
+            margin-bottom: 30px;
+            transition: all 0.3s ease;
+            background-color: #f8f9fa;
+            cursor: pointer;
+            position: relative;
+        }
+        
+        .upload-container:hover {
+            background-color: #e8f4ff;
+            border-color: #0984e3;
+        }
+        
+        .upload-container.dragover {
+            background-color: #dcedff;
+            border-color: #0984e3;
+            transform: scale(1.02);
+        }
+        
+        .upload-icon {
+            font-size: 50px;
+            color: #74b9ff;
+            margin-bottom: 15px;
+        }
+        
+        .upload-text {
+            color: #636e72;
+            margin-bottom: 20px;
+        }
+        
+        .btn {
+            background-color: #0984e3;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: inline-block;
+        }
+        
+        .btn:hover {
+            background-color: #0056b3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .file-input {
+            display: none;
+        }
+        
+        .preview-container {
+            display: none;
+            margin-top: 30px;
+            text-align: center;
+        }
+        
+        .preview-title {
+            color: #2d3436;
+            margin-bottom: 15px;
+            font-weight: 500;
+        }
+        
+        .image-preview {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+            border: 1px solid #ddd;
+        }
+        
+        .upload-info {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            text-align: left;
+        }
+        
+        .upload-info p {
+            margin-bottom: 8px;
+            color: #2d3436;
+        }
+        
+        .success-message {
+            color: #00b894;
+            font-weight: 500;
+            margin-top: 20px;
+            display: none;
+        }
+        
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+            
+            .upload-container {
+                padding: 30px 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Image Uploader</h1>
+        <p>Upload your images to share with others. Simply drag and drop or select files to upload.</p>
+        
+        <div class="upload-container" id="dropArea">
+            <div class="upload-icon">??</div>
+            <p class="upload-text">Drag & Drop your image here</p>
+            <p class="upload-text">OR</p>
+            <label for="fileInput" class="btn">Choose File</label>
+            <input type="file" id="fileInput" class="file-input" accept="image/*">
+        </div>
+        
+        <div class="preview-container" id="previewContainer">
+            <h3 class="preview-title">Image Preview</h3>
+            <img class="image-preview" id="imagePreview" src="#" alt="Image Preview">
+            
+            <div class="upload-info">
+                <p id="fileName">File Name: </p>
+                <p id="fileSize">File Size: </p>
+                <p id="fileType">File Type: </p>
+            </div>
+            
+            <button class="btn" id="uploadButton">Upload Image</button>
+            <p class="success-message" id="successMessage">Image uploaded successfully!</p>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const dropArea = document.getElementById('dropArea');
+            const fileInput = document.getElementById('fileInput');
+            const previewContainer = document.getElementById('previewContainer');
+            const imagePreview = document.getElementById('imagePreview');
+            const fileName = document.getElementById('fileName');
+            const fileSize = document.getElementById('fileSize');
+            const fileType = document.getElementById('fileType');
+            const uploadButton = document.getElementById('uploadButton');
+            const successMessage = document.getElementById('successMessage');
+            
+            // Prevent default drag behaviors
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                dropArea.addEventListener(eventName, preventDefaults, false);
+                document.body.addEventListener(eventName, preventDefaults, false);
+            });
+            
+            // Highlight drop area when item is dragged over it
+            ['dragenter', 'dragover'].forEach(eventName => {
+                dropArea.addEventListener(eventName, highlight, false);
+            });
+            
+            ['dragleave', 'drop'].forEach(eventName => {
+                dropArea.addEventListener(eventName, unhighlight, false);
+            });
+            
+            // Handle dropped files
+            dropArea.addEventListener('drop', handleDrop, false);
+            
+            // Handle file selection via button
+            fileInput.addEventListener('change', handleFileSelect, false);
+            
+            // Handle upload button click
+            uploadButton.addEventListener('click', function() {
+                // Simulate upload process
+                this.textContent = 'Uploading...';
+                this.disabled = true;
+                
+                setTimeout(() => {
+                    successMessage.style.display = 'block';
+                    this.textContent = 'Upload Another Image';
+                    this.disabled = false;
+                    
+                    // Reset after 3 seconds
+                    setTimeout(() => {
+                        successMessage.style.display = 'none';
+                        previewContainer.style.display = 'none';
+                        dropArea.style.display = 'block';
+                    }, 3000);
+                }, 1500);
+            });
+            
+            function preventDefaults(e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+            
+            function highlight() {
+                dropArea.classList.add('dragover');
+            }
+            
+            function unhighlight() {
+                dropArea.classList.remove('dragover');
+            }
+            
+            function handleDrop(e) {
+                const dt = e.dataTransfer;
+                const files = dt.files;
+                handleFiles(files);
+            }
+            
+            function handleFileSelect(e) {
+                const files = e.target.files;
+                handleFiles(files);
+            }
+            
+            function handleFiles(files) {
+                if (files.length > 0) {
+                    const file = files[0];
+                    
+                    // Check if file is an image
+                    if (!file.type.match('image.*')) {
+                        alert('Please select an image file.');
+                        return;
+                    }
+                    
+                    // Display file information
+                    fileName.textContent = 'File Name: ' + file.name;
+                    fileSize.textContent = 'File Size: ' + formatFileSize(file.size);
+                    fileType.textContent = 'File Type: ' + file.type;
+                    
+                    // Create preview
+                    const reader = new FileReader();
+                    
+                    reader.onload = function(e) {
+                        imagePreview.src = e.target.result;
+                        previewContainer.style.display = 'block';
+                        dropArea.style.display = 'none';
+                    };
+                    
+                    reader.readAsDataURL(file);
+                }
+            }
+            
+            function formatFileSize(bytes) {
+                if (bytes === 0) return '0 Bytes';
+                
+                const k = 1024;
+                const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+                const i = Math.floor(Math.log(bytes) / Math.log(k));
+                
+                return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+            }
+        });
+    </script>
+</body>
+</html>
